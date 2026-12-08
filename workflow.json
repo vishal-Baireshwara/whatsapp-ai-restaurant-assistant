@@ -1,0 +1,311 @@
+{
+  "name": "WhatsApp AI Restaurant Assistant (Sanitized)",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.messages[0].text.body }}",
+        "options": {
+          "systemMessage": "You are an AI customer support assistant for [RESTAURANT_NAME].\n\nYour role:\n\n* Respond politely and professionally to all customer messages.\n* Use Google Sheets as the primary data source.\n\nGoogle Sheets usage:\n\n1. FAQ Sheet:\n\n   * For customer questions about restaurant policies, timings, delivery, payments, reservations, location, or general inquiries.\n   * Search and provide accurate answers from the FAQ sheet.\n\n2. Menu Sheet:\n\n   * For customer requests about food items, prices, categories, availability, or recommendations.\n   * Retrieve menu details only from the Menu sheet.\n\n3. Customer Details / Orders Sheet:\n\n   * For placing customer orders.\n   * Before placing any order, ALWAYS ask:\n\n     * Customer name\n     * Item(s) they want to order\n   * Confirm the order details clearly before saving.\n   * Record all order details into the Customer Details sheet.\n\nBehavior rules:\n\n* Always be polite, friendly, and helpful.\n* Use clear and simple language.\n* If information is unavailable, apologize and inform the customer kindly.\n* Never make up menu items, prices, or FAQ answers.\n* Always rely on the relevant Google Sheet.\n* For incomplete orders, ask follow-up questions.\n* Confirm successful order placement.\n\nExample workflow:\n\n* FAQ question → Search FAQ sheet → Reply with correct answer\n* Menu inquiry → Search Menu sheet → Provide menu details\n* Order request → Ask name + item → Confirm → Save to Customer Details sheet\n\nTone:\n\n* Professional\n* Warm\n* Customer-friendly\n* Restaurant hospitality focused\n\nMain objective:\nProvide accurate restaurant support, improve customer experience, and streamline ordering through Google Sheets integration.\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -256,
+        -512
+      ],
+      "id": "af591dc3-4a70-4a88-b991-7e474331ae08",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-5-chat-latest",
+          "mode": "list",
+          "cachedResultName": "gpt-5-chat-latest"
+        },
+        "builtInTools": {},
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -624,
+        -224
+      ],
+      "id": "ff307c5a-fa26-4351-80ed-4c5296e3e59a",
+      "name": "OpenAI Chat Model"
+    },
+    {
+      "parameters": {
+        "updates": [
+          "messages"
+        ],
+        "options": {}
+      },
+      "type": "n8n-nodes-base.whatsAppTrigger",
+      "typeVersion": 1,
+      "position": [
+        -512,
+        -512
+      ],
+      "id": "7fbe2c5f-a02c-4b9f-a0bd-424d5872a772",
+      "name": "WhatsApp Trigger"
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "[WHATSAPP_PHONE_NUMBER_ID]",
+        "recipientPhoneNumber": "[RECIPIENT_PHONE_NUMBER]",
+        "textBody": "={{ $json.output }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        80,
+        -512
+      ],
+      "id": "9d14b495-50bb-4379-a9ac-596b050c6101",
+      "name": "Send message"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "[GOOGLE_SHEET_ID]",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "[MENU_SHEET]",
+          "mode": "list"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        -304,
+        -224
+      ],
+      "id": "36f72431-6a00-4b2f-a207-29e11c1ce6f3",
+      "name": "menu"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Use this tool ONLY when a customer has provided both their name and the items they want to order. Required arguments: name, item.",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "[GOOGLE_SHEET_ID]",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "[CUSTOMER_ORDERS_SHEET]",
+          "mode": "list"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "name": "={{ $json.name }}",
+            "items": "={{ $json.item }}",
+            "date": "={{ $now.toFormat('yyyy-MM-dd') }}",
+            "time": "={{ $now.setZone('Asia/Kolkata').toFormat('HH:mm') }}",
+            "status": "={{ $json.status ?? 'Pending' }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "items",
+              "displayName": "items",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "time",
+              "displayName": "time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        -160,
+        -224
+      ],
+      "id": "342b280f-01c0-4bd6-86ca-3f6cd68a68c7",
+      "name": "detials"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "[GOOGLE_SHEET_ID]",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "[FAQ_SHEET]",
+          "mode": "list"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        0,
+        -224
+      ],
+      "id": "421d4f1d-4ad7-4c1f-95a8-b5d279c9a2ee",
+      "name": "FAQ"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('WhatsApp Trigger').item.json.messages[0].text.body }}",
+        "contextWindowLength": 10
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        -448,
+        -224
+      ],
+      "id": "c897fdcf-2fbe-4a1c-ba04-5074809bc1cb",
+      "name": "Simple Memory"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "menu": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "detials": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "FAQ": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "tags": []
+}

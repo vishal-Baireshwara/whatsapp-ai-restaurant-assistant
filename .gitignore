@@ -1,0 +1,34 @@
+# Environment configuration
+.env
+.env.*
+!.env.example
+
+# Credentials and secrets
+*.pem
+*.key
+*.p12
+*.pfx
+credentials/
+secrets/
+credential*.json
+
+# n8n local state
+.n8n/
+n8n-local/
+
+# Local data
+data/
+exports/
+*.csv
+*.xlsx
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs and backups
+*.log
+*.bak
+*.backup
